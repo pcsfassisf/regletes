@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Regletes Cuisenaire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&family=Patrick+Hand&family=Playwrite+ES:wght@100..400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            background-color: #f8fafc;
+            height: 100vh;
+            height: 100dvh;
+        }
+        .font-rounded-title { font-family: 'Nunito', sans-serif; }
+        #board-container { touch-action: none; background-color: #f8fafc; }
+        .piece-shadow { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.14)); }
+        .piece-selected { filter: drop-shadow(0 0 0 2px #3b82f6) drop-shadow(0 8px 14px rgba(59, 130, 246, 0.25)); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="w-screen flex flex-col text-slate-800">
+
+    <!-- Capçalera institucional -->
+    <header class="bg-[#4338CA] text-white px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 z-30 shadow-md shrink-0">
+        <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 bg-white rounded-xl p-1 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+                <img src="Logotip SFa.png" alt="Logotip CC Sant Francesc d'Assís" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="hidden w-full h-full items-center justify-center bg-indigo-50 text-[#4338CA] font-extrabold text-xs sm:text-sm rounded-lg">SFa</div>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 id="header-title" class="font-rounded-title text-base sm:text-xl font-extrabold tracking-tight leading-tight truncate">
+                        Regletes Cuisenaire
+                    </h1>
+                    <span id="header-scale-text" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-indigo-100 border border-white/20 shrink-0">
+                        Escala real 1 cm (A4 1:1)
+                    </span>
+                </div>
+                <p class="text-[11px] sm:text-xs text-indigo-200 truncate">
+                    CC Sant Francesc d'Assís - Ferreries <span id="header-subtitle" class="hidden sm:inline">• Recurs Didàctic de Matemàtiques</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <div id="lang-switcher" class="relative"></div>
+            <button onclick="toggleHelpModal(true)" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition flex items-center gap-1.5 shrink-0">
+                <span>❓</span> <span id="btn-help-text">Ajuda</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Barra superior del títol i opcions del llençol -->
+    <div class="bg-white border-b border-slate-200 px-3 sm:px-6 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 z-20 shadow-2xs shrink-0">
+        <div class="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+            <span id="label-doc-title" class="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">Títol:</span>
+            <input id="doc-title" type="text" placeholder="Escriu el títol del model..." class="font-rounded-title w-full px-3 py-1 sm:py-1.5 text-sm sm:text-base font-extrabold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+            <button id="btn-magnet" onclick="toggleMagnet()" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+            <button id="btn-grid" onclick="toggleGrid()" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+            <button id="btn-a4" onclick="toggleA4Guide()" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+            <button id="btn-gray" onclick="toggleGrayMode()" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+            <button id="btn-numbers" onclick="toggleNumbers()" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+
+            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shrink-0">
+                <button id="btn-legend" onclick="toggleLegend()" class="px-2 py-1 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shrink-0"></button>
+                <div id="legend-options-box" class="flex items-center shrink-0">
+                    <select id="legend-mode-select" onchange="setLegendMode(this.value)" class="px-1.5 py-1 rounded-md text-[11px] sm:text-xs font-medium bg-white text-slate-700 border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer">
+                        <option id="opt-legend-used" value="used">Només usades</option>
+                        <option id="opt-legend-all" value="all">Totes (10)</option>
+                        <option id="opt-legend-total" value="total">Només total</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cos principal -->
+    <div class="flex-1 flex flex-col sm:flex-row overflow-hidden relative min-h-0">
+
+        <!-- Paleta esquerra: Regletes + Text + Imatge -->
+        <aside class="bg-white border-b sm:border-b-0 sm:border-r border-slate-200 p-1.5 sm:p-2.5 flex sm:flex-col items-center sm:items-stretch justify-start gap-1.5 sm:gap-2 z-10 overflow-x-auto no-scrollbar sm:overflow-y-auto shrink-0 sm:w-36 shadow-sm">
+            <div id="palette-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 hidden sm:block text-center">Regletes</div>
+            <div id="palette" class="flex sm:flex-col items-center sm:items-stretch gap-1 sm:gap-1.5"></div>
+
+            <div class="h-6 w-px sm:h-px sm:w-full bg-slate-200 mx-0.5 sm:mx-0 sm:my-1 shrink-0"></div>
+
+            <button onclick="addTextBox()" class="px-2.5 py-1.5 sm:py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition flex items-center justify-center gap-1.5 shrink-0">
+                <span>🔤</span> <span id="btn-add-text-label">Afegeix text</span>
+            </button>
+
+            <button onclick="triggerImageUpload()" class="px-2.5 py-1.5 sm:py-2 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition flex items-center justify-center gap-1.5 shrink-0">
+                <span>🖼️</span> <span id="btn-add-image-label">Puja imatge</span>
+            </button>
+            <input id="image-upload-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+
+            <div id="palette-hint" class="mt-auto pt-2 border-t border-slate-100 text-[10px] text-slate-400 text-center hidden sm:block leading-tight">
+                Arrossega la regleta<br>cap al llençol
+            </div>
+        </aside>
+
+        <!-- Llençol interactiu SVG -->
+        <main id="board-container" class="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing min-h-0">
+            <svg id="board" class="w-full h-full block">
+                <defs>
+                    <pattern id="sq-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                        <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                    </pattern>
+                </defs>
+                <rect id="grid-layer" width="100%" height="100%" fill="url(#sq-grid)" class="hidden pointer-events-none" />
+                <g id="a4-guide-layer" class="hidden pointer-events-none">
+                    <rect id="a4-outer-rect" fill="rgba(255, 255, 255, 0.72)" stroke="#6366F1" stroke-width="2.5" stroke-dasharray="10,6" rx="6" />
+                    <rect id="a4-margin-rect" fill="none" stroke="#CBD5E1" stroke-width="1.25" stroke-dasharray="5,5" rx="3" />
+                    <text id="a4-guide-text" font-size="13" font-weight="600" fill="#4F46E5">A4 Horitzontal (29,7 × 21 cm • Escala real 1:1)</text>
+                    <g id="a4-preview-header" class="hidden"></g>
+                    <g id="a4-preview-namedate" class="hidden"></g>
+                </g>
+                <g id="images-layer"></g>
+                <g id="pieces-layer"></g>
+                <g id="texts-layer"></g>
+            </svg>
+
+            <!-- Barra flotant per escriure dins la regleta seleccionada -->
+            <div id="rod-toolbar" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-lg px-3 py-1.5 flex items-center gap-2 z-20 max-w-[95%]">
+                <span class="text-xs font-bold text-slate-500 shrink-0">Text regleta:</span>
+                <input id="rod-label-input" type="text" placeholder="Ex: 1/2, A, 5..." oninput="updateSelectedRodLabel(this.value)" class="px-2 py-1 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-28 sm:w-36" />
+                <button onclick="rotateSelected(90)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700" title="Gira 90°">↻ 90°</button>
+                <button onclick="duplicateSelected()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700" title="Duplica">⧉</button>
+                <button onclick="deleteSelected()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600" title="Esborra">🗑️</button>
+            </div>
+
+            <!-- Barra flotant per a quadres de text -->
+            <div id="text-toolbar" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-lg px-3 py-1.5 flex flex-wrap items-center justify-center gap-2 z-20 max-w-[95%]">
+                <input id="text-content-input" type="text" placeholder="Escriu el text..." oninput="updateSelectedText('content', this.value)" class="px-2 py-1 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-32 sm:w-40" />
+                <select id="text-font-select" onchange="updateSelectedText('font', this.value)" class="px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="'Inter', sans-serif">Sans serif</option>
+                    <option value="Georgia, serif">Serif</option>
+                    <option value="'Patrick Hand', cursive">Informal</option>
+                    <option value="'Playwrite ES', cursive">Lligada escolar</option>
+                </select>
+                <select id="text-size-select" onchange="updateSelectedText('size', Number(this.value))" class="px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="14">14 px</option>
+                    <option value="18">18 px</option>
+                    <option value="22">22 px</option>
+                    <option value="28">28 px</option>
+                    <option value="36">36 px</option>
+                    <option value="48">48 px</option>
+                </select>
+                <input id="text-color-input" type="color" onchange="updateSelectedText('color', this.value)" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5" title="Color del text" />
+                <button onclick="deleteSelectedText()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600" title="Esborra">🗑️</button>
+            </div>
+
+            <!-- Barra flotant per a imatges -->
+            <div id="image-toolbar" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-lg px-3 py-1.5 flex flex-wrap items-center justify-center gap-2 z-20 max-w-[95%]">
+                <input id="image-caption-input" type="text" placeholder="Text de la imatge..." oninput="updateSelectedImage('caption', this.value)" class="px-2 py-1 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-32 sm:w-40" />
+                <select id="image-caption-pos" onchange="updateSelectedImage('captionPos', this.value)" class="px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="bottom">Davall</option>
+                    <option value="top">Damunt</option>
+                </select>
+                <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                    <span>Mida:</span>
+                    <input id="image-scale-slider" type="range" min="0.2" max="3" step="0.05" oninput="updateSelectedImage('scale', Number(this.value))" class="w-20 accent-indigo-600" />
+                </label>
+                <button onclick="deleteSelectedImage()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600" title="Esborra">🗑️</button>
+            </div>
+
+            <!-- Llegenda compacta dins del full A4 -->
+            <div id="board-legend" class="hidden absolute bg-white/95 backdrop-blur border border-slate-200 rounded-lg px-2 py-1 shadow-2xs pointer-events-none z-10">
+                <div class="flex items-center justify-between gap-2 leading-none mb-1">
+                    <span id="board-legend-heading" class="text-[8px] font-bold uppercase tracking-wider text-slate-400">Regletes</span>
+                    <span id="board-legend-total" class="text-[8px] font-extrabold text-indigo-600"></span>
+                </div>
+                <div id="board-legend-items" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <!-- Comptador inferior -->
+            <div class="absolute bottom-2.5 right-2.5 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-2.5 py-1 shadow-sm text-[11px] sm:text-xs text-slate-500 flex items-center gap-2 pointer-events-none">
+                <span><span id="status-pieces-label">Regletes</span>: <strong id="piece-count" class="text-slate-700">0</strong></span>
+            </div>
+
+            <!-- Missatge Toast -->
+            <div id="toast" class="fixed bottom-12 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap"></div>
+        </main>
+
+        <!-- Barra dreta d'opcions i exportació -->
+        <aside class="bg-white border-t sm:border-t-0 sm:border-l border-slate-200 p-1.5 sm:p-3 flex sm:flex-col items-center sm:items-stretch justify-start gap-1.5 sm:gap-2.5 z-10 overflow-x-auto no-scrollbar sm:overflow-y-auto shrink-0 sm:w-44 shadow-sm">
+            <div id="options-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 hidden sm:block text-center">Opcions</div>
+
+            <button id="btn-doc-header" onclick="toggleDocHeader()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center sm:justify-start gap-2 shrink-0"></button>
+            <button id="btn-name-date" onclick="toggleNameDate()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center sm:justify-start gap-2 shrink-0"></button>
+
+            <div class="h-5 w-px sm:h-px sm:w-full bg-slate-200 mx-0.5 sm:mx-0 sm:my-1 shrink-0"></div>
+
+            <button onclick="openConfirmModal('clear')" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition flex items-center justify-center sm:justify-start gap-2 shrink-0">
+                <span>🗑️</span> <span id="btn-clear-text">Esborra tot</span>
+            </button>
+
+            <button onclick="openConfirmModal('reset')" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center justify-center sm:justify-start gap-2 shrink-0">
+                <span>🔄</span> <span id="btn-reset-text">Comença de nou</span>
+            </button>
+
+            <div class="h-5 w-px sm:h-px sm:w-full bg-slate-200 mx-0.5 sm:mx-0 sm:my-1 shrink-0"></div>
+
+            <div id="export-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 hidden sm:block text-center">Exporta</div>
+
+            <button onclick="openPreviewModal()" class="px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                <span>👁️</span> <span id="btn-preview-text">Vista prèvia</span>
+            </button>
+
+            <button onclick="exportA4PDF()" class="px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                <span>📄</span> <span>PDF (A4 1:1)</span>
+            </button>
+
+            <button onclick="exportA4PNG()" class="px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                <span>📥</span> <span>PNG (A4 1:1)</span>
+            </button>
+        </aside>
+    </div>
+
+    <!-- Modal de Vista Prèvia A4 -->
+    <div id="preview-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closePreviewModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="bg-[#4338CA] text-white px-5 py-3 flex items-center justify-between shrink-0">
+                <h2 class="font-rounded-title text-base sm:text-lg font-extrabold flex items-center gap-2"><span>👁️</span> Vista prèvia del full A4 (1:1)</h2>
+                <button onclick="closePreviewModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold">✕</button>
+            </div>
+            <div class="p-4 bg-slate-100 flex-1 overflow-auto flex items-center justify-center">
+                <img id="preview-image" alt="Vista prèvia A4" class="max-w-full max-h-[65vh] bg-white shadow-lg rounded border border-slate-300" />
+            </div>
+            <div class="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button onclick="exportA4PNG()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">📥 PNG</button>
+                <button onclick="exportA4PDF()" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold">📄 PDF</button>
+                <button onclick="closePreviewModal()" class="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-bold">Tanca</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal d'Ajuda -->
+    <div id="help-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) toggleHelpModal(false)">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="bg-[#4338CA] text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+                <h2 class="font-rounded-title text-lg font-extrabold flex items-center gap-2"><span>❓</span> Ajuda i funcionament</h2>
+                <button onclick="toggleHelpModal(false)" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p><strong>• Regletes:</strong> Arrossega qualsevol regleta de l'esquerra al llençol. Selecciona-la per girar-la (90°), duplicar-la, esborrar-la o escriure-hi text personalitzat dins.</p>
+                <p><strong>• Imant intel·ligent:</strong> Quan està activat, les regletes s'alineen automàticament a l'esquerra, al centre o a la dreta (i dalt, centre o baix) respecte a les altres regletes i a la graella.</p>
+                <p><strong>• Text i imatges:</strong> Afegeix quadres de text (amb 4 tipografies, inclosa la lligada escolar) i puja imatges. Les imatges es redimensionen arrossegant els 4 cercles blaus de les cantonades i pots afegir-hi text damunt o davall.</p>
+                <p><strong>• Exportar a escala real (1:1):</strong> En imprimir el PDF o PNG, selecciona «Escala 100%» perquè cada unitat mesuri exactament <strong>1 cm</strong>.</p>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="toggleHelpModal(false)" class="px-4 py-1.5 rounded-lg bg-[#4338CA] text-white text-xs sm:text-sm font-bold">Entesos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmació -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeConfirmModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden">
+            <div class="p-5 space-y-2">
+                <h3 id="confirm-title" class="font-rounded-title text-lg font-extrabold text-slate-900"></h3>
+                <p id="confirm-desc" class="text-xs sm:text-sm text-slate-600"></p>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold">Cancel·la</button>
+                <button id="confirm-action-btn" onclick="executeConfirmAction()" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs sm:text-sm font-bold"></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const UNIT = 32; // 1 cm en pantalla = 32 px
+
+        const RODS = {
+            r1:  { len: 1,  fill: '#FFFFFF', stroke: '#94A3B8', text: '#334155' },
+            r2:  { len: 2,  fill: '#EF4444', stroke: '#B91C1C', text: '#FFFFFF' },
+            r3:  { len: 3,  fill: '#86EFAC', stroke: '#16A34A', text: '#14532D' },
+            r4:  { len: 4,  fill: '#F472B6', stroke: '#BE185D', text: '#FFFFFF' },
+            r5:  { len: 5,  fill: '#FACC15', stroke: '#CA8A04', text: '#713F12' },
+            r6:  { len: 6,  fill: '#15803D', stroke: '#14532D', text: '#FFFFFF' },
+            r7:  { len: 7,  fill: '#1E293B', stroke: '#0F172A', text: '#FFFFFF' },
+            r8:  { len: 8,  fill: '#92400E', stroke: '#78350F', text: '#FFFFFF' },
+            r9:  { len: 9,  fill: '#2563EB', stroke: '#1D4ED8', text: '#FFFFFF' },
+            r10: { len: 10, fill: '#F97316', stroke: '#C2410C', text: '#FFFFFF' }
+        };
+
+        const LANGUAGES = {
+            ca: {
+                code: 'CA', name: 'Català',
+                flagSvg: `<svg viewBox="0 0 36 24" class="w-4 h-3 sm:w-5 sm:h-3.5 rounded-[2px] shrink-0"><rect width="36" height="24" fill="#FCDD09"/><rect y="2.66" width="36" height="2.66" fill="#DA121A"/><rect y="8" width="36" height="2.66" fill="#DA121A"/><rect y="13.33" width="36" height="2.66" fill="#DA121A"/><rect y="18.66" width="36" height="2.66" fill="#DA121A"/></svg>`,
+                appTitle: 'Regletes Cuisenaire', scaleBadge: 'Escala real 1 cm (A4 1:1)',
+                subtitle: '• Recurs Didàctic de Matemàtiques', helpBtn: 'Ajuda',
+                titleLabel: 'Títol:', titlePlaceholder: 'Escriu el títol del model...',
+                paletteHeading: 'Regletes', paletteHint: 'Arrossega la regleta<br>cap al llençol',
+                addTextBtn: 'Afegeix text', addImageBtn: 'Puja imatge',
+                a4GuideText: 'A4 Horitzontal (29,7 × 21 cm • Escala real 1:1)',
+                legendHeading: 'Regletes', legendHeadingUpper: 'REGLETES',
+                legendUsed: 'Només usades', legendAll: 'Totes (10)', legendTotal: 'Només total',
+                totalLabel: 'Total', totalPiecesExport: 'Total regletes:', statusPieces: 'Regletes',
+                studentNameField: 'Nom:', studentDateField: 'Data:', optionsHeading: 'Opcions',
+                magnetLabel: 'Imant', gridLabel: 'Graella', a4Label: 'Full A4',
+                grayLabel: 'Silueta', numbersLabel: 'Números', legendLabel: 'Llegenda',
+                docHeaderLabel: 'Encapçalament', nameDateLabel: 'Nom i data',
+                clearAll: 'Esborra tot', resetAll: 'Comença de nou', exportHeading: 'Exporta', previewBtn: 'Vista prèvia',
+                rodNames: { r1:'1 - Blanca', r2:'2 - Vermella', r3:'3 - Verd clar', r4:'4 - Rosa', r5:'5 - Groga', r6:'6 - Verd fosc', r7:'7 - Negra', r8:'8 - Marró', r9:'9 - Blava', r10:'10 - Taronja' },
+                toasts: { boardEmpty:'El llençol ja és buit', cleared:'S\'han esborrat tots els elements', reset:'Aplicació reiniciada', addPieceFirst:'Afegeix almenys un element abans de descarregar', pngDownloaded:'Imatge PNG (A4 1:1) descarregada!', pdfDownloaded:'Document PDF (A4 1:1) descarregat!', pdfError:'Error carregant el generador de PDF' },
+                confirm: { clearTitle:'Esborrar tots els elements?', clearDesc:'S\'eliminaran totes les regletes, textos i imatges del llençol.', clearBtn:'Sí, esborra tot', resetTitle:'Començar de nou?', resetDesc:'S\'esborrarà tot i es restabliran les opcions per defecte.', resetBtn:'Sí, comença de nou' }
+            },
+            eu: {
+                code: 'EU', name: 'Euskara',
+                flagSvg: `<svg viewBox="0 0 36 24" class="w-4 h-3 sm:w-5 sm:h-3.5 rounded-[2px] shrink-0"><rect width="36" height="24" fill="#D52B1E"/><path d="M0 0 L36 24 M36 0 L0 24" stroke="#009B48" stroke-width="4.5"/><path d="M18 0 V24 M0 12 H36" stroke="#FFFFFF" stroke-width="4.5"/></svg>`,
+                appTitle: 'Cuisenaire Zotzak', scaleBadge: 'Benetako eskala 1 cm (A4 1:1)',
+                subtitle: '• Matematikako Baliabide Didaktikoa', helpBtn: 'Laguntza',
+                titleLabel: 'Izenburua:', titlePlaceholder: 'Idatzi ereduaren izenburua...',
+                paletteHeading: 'Zotzak', paletteHint: 'Arrastatu zotza<br>oihalera',
+                addTextBtn: 'Gehitu testua', addImageBtn: 'Igo irudia',
+                a4GuideText: 'A4 Horizontala (29,7 × 21 cm • Benetako eskala 1:1)',
+                legendHeading: 'Zotzak', legendHeadingUpper: 'ZOTZAK',
+                legendUsed: 'Erabilitakoak', legendAll: 'Guztiak (10)', legendTotal: 'Guztira soilik',
+                totalLabel: 'Guztira', totalPiecesExport: 'Zotzak guztira:', statusPieces: 'Zotzak',
+                studentNameField: 'Izena:', studentDateField: 'Data:', optionsHeading: 'Aukerak',
+                magnetLabel: 'Imana', gridLabel: 'Sareta', a4Label: 'A4 orria',
+                grayLabel: 'Silueta', numbersLabel: 'Zenbakiak', legendLabel: 'Legenda',
+                docHeaderLabel: 'Goiburua', nameDateLabel: 'Izena eta data',
+                clearAll: 'Ezabatu dena', resetAll: 'Hasi berriro', exportHeading: 'Esportatu', previewBtn: 'Aurrebista',
+                rodNames: { r1:'1 - Zuria', r2:'2 - Gorria', r3:'3 - Berde argia', r4:'4 - Arrosa', r5:'5 - Horia', r6:'6 - Berde iluna', r7:'7 - Beltza', r8:'8 - Marroia', r9:'9 - Urdina', r10:'10 - Laranja' },
+                toasts: { boardEmpty:'Oihala hutsik dago', cleared:'Elementu guztiak ezabatu dira', reset:'Aplikazioa berrabiarazi da', addPieceFirst:'Gehitu gutxienez elementu bat', pngDownloaded:'PNG irudia deskargatuta!', pdfDownloaded:'PDF dokumentua deskargatuta!', pdfError:'Errorea PDF sorgailuan' },
+                confirm: { clearTitle:'Elementu guztiak ezabatu?', clearDesc:'Zotz, testu eta irudi guztiak ezabatuko dira.', clearBtn:'Bai, ezabatu dena', resetTitle:'Berriro hasi?', resetDesc:'Dena ezabatuko da eta aukerak lehenetsiko dira.', resetBtn:'Bai, hasi berriro' }
+            },
+            gl: {
+                code: 'GL', name: 'Galego',
+                flagSvg: `<svg viewBox="0 0 36 24" class="w-4 h-3 sm:w-5 sm:h-3.5 rounded-[2px] shrink-0"><rect width="36" height="24" fill="#FFFFFF"/><polygon points="0,0 5,0 36,20.6 36,24 31,24 0,3.4" fill="#0099CC"/></svg>`,
+                appTitle: 'Regretas Cuisenaire', scaleBadge: 'Escala real 1 cm (A4 1:1)',
+                subtitle: '• Recurso Didáctico de Matemáticas', helpBtn: 'Axuda',
+                titleLabel: 'Título:', titlePlaceholder: 'Escribe o título do modelo...',
+                paletteHeading: 'Regretas', paletteHint: 'Arrastra a regreta<br>cara ao lenzo',
+                addTextBtn: 'Engadir texto', addImageBtn: 'Subir imaxe',
+                a4GuideText: 'A4 Horizontal (29,7 × 21 cm • Escala real 1:1)',
+                legendHeading: 'Regretas', legendHeadingUpper: 'REGRETAS',
+                legendUsed: 'Só usadas', legendAll: 'Todas (10)', legendTotal: 'Só total',
+                totalLabel: 'Total', totalPiecesExport: 'Total regretas:', statusPieces: 'Regretas',
+                studentNameField: 'Nome:', studentDateField: 'Data:', optionsHeading: 'Opcións',
+                magnetLabel: 'Imán', gridLabel: 'Grella', a4Label: 'Folla A4',
+                grayLabel: 'Silueta', numbersLabel: 'Números', legendLabel: 'Lenda',
+                docHeaderLabel: 'Cabeceira', nameDateLabel: 'Nome e data',
+                clearAll: 'Borrar todo', resetAll: 'Comezar de novo', exportHeading: 'Exportar', previewBtn: 'Vista previa',
+                rodNames: { r1:'1 - Branca', r2:'2 - Vermella', r3:'3 - Verde claro', r4:'4 - Rosa', r5:'5 - Amarela', r6:'6 - Verde escuro', r7:'7 - Negra', r8:'8 - Marrón', r9:'9 - Azul', r10:'10 - Laranxa' },
+                toasts: { boardEmpty:'O lenzo xa está baleiro', cleared:'Borráronse todos os elementos', reset:'Aplicación reiniciada', addPieceFirst:'Engade polo menos un elemento', pngDownloaded:'Imaxe PNG descargada!', pdfDownloaded:'Documento PDF descargado!', pdfError:'Erro ao cargar o xerador de PDF' },
+                confirm: { clearTitle:'Borrar todos os elementos?', clearDesc:'Eliminaranse todas as regretas, textos e imaxes.', clearBtn:'Si, borrar todo', resetTitle:'Comezar de novo?', resetDesc:'Borrarase todo e restableceranse as opcións.', resetBtn:'Si, comezar de novo' }
+            },
+            es: {
+                code: 'ES', name: 'Castellano',
+                flagSvg: `<svg viewBox="0 0 36 24" class="w-4 h-3 sm:w-5 sm:h-3.5 rounded-[2px] shrink-0"><rect width="36" height="24" fill="#AA151B"/><rect y="6" width="36" height="12" fill="#F1BF00"/></svg>`,
+                appTitle: 'Regletas Cuisenaire', scaleBadge: 'Escala real 1 cm (A4 1:1)',
+                subtitle: '• Recurso Didáctico de Matemáticas', helpBtn: 'Ayuda',
+                titleLabel: 'Título:', titlePlaceholder: 'Escribe el título del modelo...',
+                paletteHeading: 'Regletas', paletteHint: 'Arrastra la regleta<br>hacia el lienzo',
+                addTextBtn: 'Añadir texto', addImageBtn: 'Subir imagen',
+                a4GuideText: 'A4 Horizontal (29,7 × 21 cm • Escala real 1:1)',
+                legendHeading: 'Regletas', legendHeadingUpper: 'REGLETAS',
+                legendUsed: 'Solo usadas', legendAll: 'Todas (10)', legendTotal: 'Solo total',
+                totalLabel: 'Total', totalPiecesExport: 'Total regletas:', statusPieces: 'Regletas',
+                studentNameField: 'Nombre:', studentDateField: 'Fecha:', optionsHeading: 'Opciones',
+                magnetLabel: 'Imán', gridLabel: 'Rejilla', a4Label: 'Hoja A4',
+                grayLabel: 'Silueta', numbersLabel: 'Números', legendLabel: 'Leyenda',
+                docHeaderLabel: 'Encabezado', nameDateLabel: 'Nombre y fecha',
+                clearAll: 'Borrar todo', resetAll: 'Empezar de nuevo', exportHeading: 'Exportar', previewBtn: 'Vista previa',
+                rodNames: { r1:'1 - Blanca', r2:'2 - Roja', r3:'3 - Verde claro', r4:'4 - Rosa', r5:'5 - Amarilla', r6:'6 - Verde oscuro', r7:'7 - Negra', r8:'8 - Marrón', r9:'9 - Azul', r10:'10 - Naranja' },
+                toasts: { boardEmpty:'El lienzo ya está vacío', cleared:'Se han borrado todos los elementos', reset:'Aplicación reiniciada', addPieceFirst:'Añade al menos un elemento', pngDownloaded:'¡Imagen PNG descargada!', pdfDownloaded:'¡Documento PDF descargado!', pdfError:'Error cargando el generador de PDF' },
+                confirm: { clearTitle:'¿Borrar todos los elementos?', clearDesc:'Se eliminarán todas las regletas, textos e imágenes.', clearBtn:'Sí, borrar todo', resetTitle:'¿Empezar de nuevo?', resetDesc:'Se borrará todo y se restablecerán las opciones.', resetBtn:'Sí, empezar de nuevo' }
+            },
+            en: {
+                code: 'EN', name: 'English',
+                flagSvg: `<svg viewBox="0 0 36 24" class="w-4 h-3 sm:w-5 sm:h-3.5 rounded-[2px] shrink-0"><rect width="36" height="24" fill="#012169"/><path d="M0 0 L36 24 M36 0 L0 24" stroke="#FFFFFF" stroke-width="4.5"/><path d="M0 0 L36 24 M36 0 L0 24" stroke="#C8102E" stroke-width="2.5"/><path d="M18 0 V24 M0 12 H36" stroke="#FFFFFF" stroke-width="7.5"/><path d="M18 0 V24 M0 12 H36" stroke="#C8102E" stroke-width="4.5"/></svg>`,
+                appTitle: 'Cuisenaire Rods', scaleBadge: 'True scale 1 cm (A4 1:1)',
+                subtitle: '• Mathematics Teaching Resource', helpBtn: 'Help',
+                titleLabel: 'Title:', titlePlaceholder: 'Enter model title...',
+                paletteHeading: 'Rods', paletteHint: 'Drag a rod<br>onto the canvas',
+                addTextBtn: 'Add text', addImageBtn: 'Upload image',
+                a4GuideText: 'Landscape A4 (29.7 × 21 cm • True scale 1:1)',
+                legendHeading: 'Rods', legendHeadingUpper: 'RODS',
+                legendUsed: 'Used only', legendAll: 'All (10)', legendTotal: 'Total only',
+                totalLabel: 'Total', totalPiecesExport: 'Total rods:', statusPieces: 'Rods',
+                studentNameField: 'Name:', studentDateField: 'Date:', optionsHeading: 'Options',
+                magnetLabel: 'Snap', gridLabel: 'Grid', a4Label: 'A4 Sheet',
+                grayLabel: 'Silhouette', numbersLabel: 'Numbers', legendLabel: 'Legend',
+                docHeaderLabel: 'Header', nameDateLabel: 'Name & date',
+                clearAll: 'Clear all', resetAll: 'Start over', exportHeading: 'Export', previewBtn: 'Preview',
+                rodNames: { r1:'1 - White', r2:'2 - Red', r3:'3 - Light green', r4:'4 - Pink', r5:'5 - Yellow', r6:'6 - Dark green', r7:'7 - Black', r8:'8 - Brown', r9:'9 - Blue', r10:'10 - Orange' },
+                toasts: { boardEmpty:'The canvas is already empty', cleared:'All elements cleared', reset:'App reset', addPieceFirst:'Add at least one element first', pngDownloaded:'PNG downloaded!', pdfDownloaded:'PDF downloaded!', pdfError:'Error loading PDF generator' },
+                confirm: { clearTitle:'Clear all elements?', clearDesc:'All rods, texts and images will be removed.', clearBtn:'Yes, clear all', resetTitle:'Start over?', resetDesc:'Everything will be cleared and reset.', resetBtn:'Yes, start over' }
+            }
+        };
+
+        let currentLang = 'ca';
+        let langMenuOpen = false;
+        function t() { return LANGUAGES[currentLang] || LANGUAGES.ca; }
+
+        let pieces = [];
+        let texts = [];
+        let images = [];
+        let selectedPieceId = null;
+        let selectedTextId = null;
+        let selectedImageId = null;
+        let nextId = 1;
+
+        let magnetEnabled = true;
+        let gridEnabled = false;
+        let a4GuideEnabled = false;
+        let grayModeEnabled = false;
+        let numbersEnabled = false;
+        let legendEnabled = true;
+        let legendMode = 'used';
+        let docHeaderEnabled = true;
+        let nameDateEnabled = false;
+
+        let activeAction = null;
+        let pendingConfirmAction = null;
+
+        const board = document.getElementById('board');
+        const piecesLayer = document.getElementById('pieces-layer');
+        const textsLayer = document.getElementById('texts-layer');
+        const imagesLayer = document.getElementById('images-layer');
+        const toastEl = document.getElementById('toast');
+
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 2400);
+        }
+
+        function toggleHelpModal(show) { document.getElementById('help-modal').classList.toggle('hidden', !show); }
+        function closePreviewModal() { document.getElementById('preview-modal').classList.add('hidden'); }
+
+        function openPreviewModal() {
+            const res = generateA4ExportCanvas();
+            if (!res) return;
+            document.getElementById('preview-image').src = res.canvas.toDataURL('image/png');
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function openConfirmModal(actionType) {
+            const tr = t();
+            if (actionType === 'clear' && pieces.length === 0 && texts.length === 0 && images.length === 0) {
+                showToast(tr.toasts.boardEmpty);
+                return;
+            }
+            pendingConfirmAction = actionType;
+            document.getElementById('confirm-title').textContent = actionType === 'clear' ? tr.confirm.clearTitle : tr.confirm.resetTitle;
+            document.getElementById('confirm-desc').textContent = actionType === 'clear' ? tr.confirm.clearDesc : tr.confirm.resetDesc;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.textContent = actionType === 'clear' ? tr.confirm.clearBtn : tr.confirm.resetBtn;
+            btn.className = actionType === 'clear'
+                ? 'px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold'
+                : 'px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold';
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirmModal() { pendingConfirmAction = null; document.getElementById('confirm-modal').classList.add('hidden'); }
+        function executeConfirmAction() {
+            const tr = t();
+            if (pendingConfirmAction === 'clear') {
+                pieces = []; texts = []; images = [];
+                clearSelection(); renderAll(); showToast(tr.toasts.cleared);
+            } else if (pendingConfirmAction === 'reset') {
+                pieces = []; texts = []; images = [];
+                document.getElementById('doc-title').value = '';
+                magnetEnabled = true; gridEnabled = false; a4GuideEnabled = false;
+                grayModeEnabled = false; numbersEnabled = false; legendEnabled = true;
+                legendMode = 'used'; docHeaderEnabled = true; nameDateEnabled = false;
+                document.getElementById('legend-mode-select').value = 'used';
+                clearSelection(); updateOptionsUI(); renderAll(); showToast(tr.toasts.reset);
+            }
+            closeConfirmModal();
+        }
+
+        function clearSelection() {
+            selectedPieceId = null; selectedTextId = null; selectedImageId = null;
+            updateToolbars();
+        }
+
+        function updateToolbars() {
+            const rodBar = document.getElementById('rod-toolbar');
+            const textBar = document.getElementById('text-toolbar');
+            const imgBar = document.getElementById('image-toolbar');
+
+            const selPiece = pieces.find(p => p.id === selectedPieceId);
+            if (selPiece) {
+                rodBar.classList.remove('hidden');
+                const input = document.getElementById('rod-label-input');
+                if (document.activeElement !== input) input.value = selPiece.label || '';
+            } else rodBar.classList.add('hidden');
+
+            const selText = texts.find(tx => tx.id === selectedTextId);
+            if (selText) {
+                textBar.classList.remove('hidden');
+                const input = document.getElementById('text-content-input');
+                if (document.activeElement !== input) input.value = selText.content;
+                document.getElementById('text-font-select').value = selText.font;
+                document.getElementById('text-size-select').value = selText.size;
+                document.getElementById('text-color-input').value = selText.color;
+            } else textBar.classList.add('hidden');
+
+            const selImg = images.find(im => im.id === selectedImageId);
+            if (selImg) {
+                imgBar.classList.remove('hidden');
+                const capInput = document.getElementById('image-caption-input');
+                if (document.activeElement !== capInput) capInput.value = selImg.caption || '';
+                document.getElementById('image-caption-pos').value = selImg.captionPos || 'bottom';
+                document.getElementById('image-scale-slider').value = selImg.scale;
+            } else imgBar.classList.add('hidden');
+        }
+
+        function toggleLangMenu(force) {
+            langMenuOpen = typeof force === 'boolean' ? force : !langMenuOpen;
+            const dd = document.getElementById('lang-dropdown');
+            const ch = document.getElementById('lang-chevron');
+            if (dd) dd.classList.toggle('hidden', !langMenuOpen);
+            if (ch) ch.classList.toggle('rotate-180', langMenuOpen);
+        }
+
+        function renderLanguageSwitcher() {
+            const container = document.getElementById('lang-switcher');
+            const current = t();
+            container.innerHTML = `
+                <button type="button" onclick="event.stopPropagation(); toggleLangMenu()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition flex items-center gap-1.5">
+                    ${current.flagSvg}<span>${current.code}</span>
+                    <svg id="lang-chevron" class="w-3.5 h-3.5 transition-transform ${langMenuOpen ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                </button>
+                <div id="lang-dropdown" class="${langMenuOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-40 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-50 text-slate-700">
+                    ${Object.entries(LANGUAGES).map(([k, d]) => `
+                        <button type="button" onclick="event.stopPropagation(); setLanguage('${k}')" class="w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 ${k === currentLang ? 'bg-indigo-50 text-[#4338CA] font-bold' : 'hover:bg-slate-50 font-medium'}">
+                            <span class="flex items-center gap-2">${d.flagSvg}<span>${d.name}</span></span>
+                            ${k === currentLang ? '<span>✓</span>' : ''}
+                        </button>`).join('')}
+                </div>`;
+        }
+
+        function setLanguage(langKey) {
+            if (!LANGUAGES[langKey]) return;
+            currentLang = langKey; langMenuOpen = false;
+            document.documentElement.lang = langKey;
+            const tr = t();
+            document.title = tr.appTitle;
+            document.getElementById('header-title').textContent = tr.appTitle;
+            document.getElementById('header-scale-text').textContent = tr.scaleBadge;
+            document.getElementById('header-subtitle').textContent = tr.subtitle;
+            document.getElementById('btn-help-text').textContent = tr.helpBtn;
+            document.getElementById('label-doc-title').textContent = tr.titleLabel;
+            document.getElementById('doc-title').placeholder = tr.titlePlaceholder;
+            document.getElementById('palette-heading').textContent = tr.paletteHeading;
+            document.getElementById('palette-hint').innerHTML = tr.paletteHint;
+            document.getElementById('btn-add-text-label').textContent = tr.addTextBtn;
+            document.getElementById('btn-add-image-label').textContent = tr.addImageBtn;
+            document.getElementById('a4-guide-text').textContent = tr.a4GuideText;
+            document.getElementById('board-legend-heading').textContent = tr.legendHeading;
+            document.getElementById('opt-legend-used').textContent = tr.legendUsed;
+            document.getElementById('opt-legend-all').textContent = tr.legendAll;
+            document.getElementById('opt-legend-total').textContent = tr.legendTotal;
+            document.getElementById('status-pieces-label').textContent = tr.statusPieces;
+            document.getElementById('options-heading').textContent = tr.optionsHeading;
+            document.getElementById('btn-clear-text').textContent = tr.clearAll;
+            document.getElementById('btn-reset-text').textContent = tr.resetAll;
+            document.getElementById('export-heading').textContent = tr.exportHeading;
+            document.getElementById('btn-preview-text').textContent = tr.previewBtn;
+            renderLanguageSwitcher();
+            initPalette();
+            updateOptionsUI();
+            updateLegend();
+        }
+
+        function setToggleBtn(id, active, icon, label, isDark = false) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.innerHTML = `<span>${icon}</span> <span>${label}: ${active ? 'ON' : 'OFF'}</span>`;
+            if (active && isDark) {
+                btn.className = 'px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 text-white border border-slate-900 hover:bg-slate-700 transition flex items-center gap-1.5 shrink-0';
+            } else if (active) {
+                btn.className = 'px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1.5 shrink-0';
+            } else {
+                btn.className = 'px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition flex items-center gap-1.5 shrink-0';
+            }
+        }
+
+        function updateOptionsUI() {
+            const tr = t();
+            setToggleBtn('btn-magnet', magnetEnabled, '🧲', tr.magnetLabel);
+            setToggleBtn('btn-grid', gridEnabled, '📐', tr.gridLabel);
+            setToggleBtn('btn-a4', a4GuideEnabled, '📄', tr.a4Label);
+            setToggleBtn('btn-gray', grayModeEnabled, '🌗', tr.grayLabel, true);
+            setToggleBtn('btn-numbers', numbersEnabled, '🔢', tr.numbersLabel);
+            setToggleBtn('btn-legend', legendEnabled, '📊', tr.legendLabel);
+            setToggleBtn('btn-doc-header', docHeaderEnabled, '🏫', tr.docHeaderLabel);
+            setToggleBtn('btn-name-date', nameDateEnabled, '✍️', tr.nameDateLabel);
+
+            document.getElementById('grid-layer').classList.toggle('hidden', !gridEnabled);
+            document.getElementById('a4-guide-layer').classList.toggle('hidden', !a4GuideEnabled);
+            document.getElementById('legend-options-box').classList.toggle('opacity-50', !legendEnabled);
+            document.getElementById('legend-mode-select').disabled = !legendEnabled;
+
+            if (a4GuideEnabled) updateA4GuideGeometry();
+            updateLegend();
+        }
+
+        function toggleMagnet() { magnetEnabled = !magnetEnabled; updateOptionsUI(); }
+        function toggleGrid() { gridEnabled = !gridEnabled; updateOptionsUI(); }
+        function toggleA4Guide() { a4GuideEnabled = !a4GuideEnabled; updateOptionsUI(); }
+        function toggleGrayMode() { grayModeEnabled = !grayModeEnabled; renderPieces(); updateOptionsUI(); }
+        function toggleNumbers() { numbersEnabled = !numbersEnabled; renderPieces(); updateOptionsUI(); }
+        function toggleLegend() { legendEnabled = !legendEnabled; updateOptionsUI(); }
+        function setLegendMode(m) { legendMode = m; updateLegend(); }
+        function toggleDocHeader() { docHeaderEnabled = !docHeaderEnabled; updateOptionsUI(); }
+        function toggleNameDate() { nameDateEnabled = !nameDateEnabled; updateOptionsUI(); }
+
+        function getBoardCoords(e) {
+            const rect = board.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function getRodDims(p) {
+            const lenPx = RODS[p.type].len * UNIT;
+            const isVert = (p.angle % 180) !== 0;
+            return { w: isVert ? UNIT : lenPx, h: isVert ? lenPx : UNIT };
+        }
+
+        function initPalette() {
+            const el = document.getElementById('palette');
+            const tr = t();
+            el.innerHTML = '';
+            Object.entries(RODS).forEach(([type, rod]) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'relative flex sm:flex-col items-start justify-start p-1 sm:p-1.5 rounded-lg hover:bg-slate-100 transition cursor-grab active:cursor-grabbing touch-none shrink-0';
+                btn.title = tr.rodNames[type];
+                const barW = Math.min(100, rod.len * 10);
+                btn.innerHTML = `
+                    <span id="badge-${type}" class="hidden sm:flex absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-slate-100 text-slate-500 text-[9px] font-bold items-center justify-center">0</span>
+                    <div class="w-16 sm:w-full h-4 flex items-center justify-start">
+                        <div style="width:${barW}%; height:10px; background:${rod.fill}; border:1.5px solid ${rod.stroke}; border-radius:2px;"></div>
+                    </div>
+                    <span class="text-[10px] font-semibold text-slate-600 hidden sm:block leading-none mt-0.5">${rod.len}</span>`;
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    const pt = getBoardCoords(e);
+                    const np = { id: nextId++, type, x: pt.x, y: pt.y, angle: 0, label: '' };
+                    pieces.push(np);
+                    selectedPieceId = np.id; selectedTextId = null; selectedImageId = null;
+                    activeAction = { mode: 'drag-piece', id: np.id, offsetX: 0, offsetY: 0 };
+                    renderAll();
+                });
+                el.appendChild(btn);
+            });
+            updatePieceCounters();
+        }
+
+        function updatePieceCounters() {
+            const counts = {};
+            Object.keys(RODS).forEach(k => counts[k] = 0);
+            pieces.forEach(p => counts[p.type]++);
+            Object.entries(counts).forEach(([k, c]) => {
+                const b = document.getElementById(`badge-${k}`);
+                if (!b) return;
+                b.textContent = c;
+                b.className = c > 0
+                    ? 'hidden sm:flex absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[9px] font-bold items-center justify-center'
+                    : 'hidden sm:flex absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-slate-100 text-slate-500 text-[9px] font-bold items-center justify-center';
+            });
+            document.getElementById('piece-count').textContent = pieces.length;
+            updateLegend(counts);
+        }
+
+        function renderAll() {
+            renderImages();
+            renderPieces();
+            renderTexts();
+            updateToolbars();
+            updatePieceCounters();
+        }
+
+        function renderPieces() {
+            piecesLayer.innerHTML = '';
+            pieces.forEach(p => {
+                const rod = RODS[p.type];
+                const { w, h } = getRodDims(p);
+                const isSel = p.id === selectedPieceId;
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${p.x}, ${p.y})`);
+                g.setAttribute('class', `cursor-move ${isSel ? 'piece-selected' : 'piece-shadow'}`);
+
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', -w / 2); rect.setAttribute('y', -h / 2);
+                rect.setAttribute('width', w); rect.setAttribute('height', h);
+                rect.setAttribute('rx', 3);
+                if (grayModeEnabled) {
+                    rect.setAttribute('fill', '#94A3B8'); rect.setAttribute('stroke', 'none');
+                } else {
+                    rect.setAttribute('fill', rod.fill);
+                    rect.setAttribute('stroke', isSel ? '#1E293B' : rod.stroke);
+                    rect.setAttribute('stroke-width', isSel ? '2.5' : '1.8');
+                }
+                g.appendChild(rect);
+
+                const displayText = p.label ? p.label : (numbersEnabled ? String(rod.len) : '');
+                if (displayText) {
+                    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    txt.setAttribute('x', 0); txt.setAttribute('y', 1);
+                    txt.setAttribute('text-anchor', 'middle');
+                    txt.setAttribute('dominant-baseline', 'middle');
+                    txt.setAttribute('font-size', '14');
+                    txt.setAttribute('font-weight', '800');
+                    txt.setAttribute('fill', grayModeEnabled ? '#FFFFFF' : rod.text);
+                    txt.setAttribute('class', 'pointer-events-none');
+                    txt.textContent = displayText;
+                    g.appendChild(txt);
+                }
+
+                g.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    selectedPieceId = p.id; selectedTextId = null; selectedImageId = null;
+                    pieces = pieces.filter(x => x.id !== p.id); pieces.push(p);
+                    const pt = getBoardCoords(e);
+                    activeAction = { mode: 'drag-piece', id: p.id, offsetX: pt.x - p.x, offsetY: pt.y - p.y };
+                    renderAll();
+                });
+
+                piecesLayer.appendChild(g);
+            });
+        }
+
+        function updateSelectedRodLabel(val) {
+            const p = pieces.find(x => x.id === selectedPieceId);
+            if (!p) return;
+            p.label = val;
+            renderPieces();
+        }
+        function rotateSelected(deg) {
+            const p = pieces.find(x => x.id === selectedPieceId);
+            if (!p) return;
+            p.angle = (p.angle + deg + 360) % 360;
+            renderPieces();
+        }
+        function duplicateSelected() {
+            const p = pieces.find(x => x.id === selectedPieceId);
+            if (!p) return;
+            const copy = { ...p, id: nextId++, x: p.x + 20, y: p.y + 20 };
+            pieces.push(copy); selectedPieceId = copy.id; renderAll();
+        }
+        function deleteSelected() {
+            pieces = pieces.filter(x => x.id !== selectedPieceId);
+            selectedPieceId = null; renderAll();
+        }
+
+        // Magnetisme amb alineació esquerra/centre/dreta i dalt/centre/baix
+        function applyMagnet(piece) {
+            if (!magnetEnabled) return;
+            const SNAP = 14;
+            const d = getRodDims(piece);
+            let bestDx = null, bestDy = null;
+            let minDx = SNAP, minDy = SNAP;
+
+            const myXs = [piece.x - d.w / 2, piece.x, piece.x + d.w / 2];
+            const myYs = [piece.y - d.h / 2, piece.y, piece.y + d.h / 2];
+
+            for (const other of pieces) {
+                if (other.id === piece.id) continue;
+                const od = getRodDims(other);
+                const oXs = [other.x - od.w / 2, other.x, other.x + od.w / 2];
+                const oYs = [other.y - od.h / 2, other.y, other.y + od.h / 2];
+
+                for (const mx of myXs) for (const ox of oXs) {
+                    const diff = Math.abs(ox - mx);
+                    if (diff < minDx) { minDx = diff; bestDx = ox - mx; }
+                }
+                for (const my of myYs) for (const oy of oYs) {
+                    const diff = Math.abs(oy - my);
+                    if (diff < minDy) { minDy = diff; bestDy = oy - my; }
+                }
+            }
+
+            if (gridEnabled) {
+                const leftEdge = piece.x - d.w / 2;
+                const topEdge = piece.y - d.h / 2;
+                const gx = Math.round(leftEdge / UNIT) * UNIT;
+                const gy = Math.round(topEdge / UNIT) * UNIT;
+                if (Math.abs(gx - leftEdge) < minDx) bestDx = gx - leftEdge;
+                if (Math.abs(gy - topEdge) < minDy) bestDy = gy - topEdge;
+            }
+
+            if (bestDx !== null) piece.x += bestDx;
+            if (bestDy !== null) piece.y += bestDy;
+        }
+
+        // Quadres de text
+        function addTextBox() {
+            const rect = board.getBoundingClientRect();
+            const nt = { id: nextId++, x: rect.width / 2, y: rect.height / 2, content: 'Text nou', font: "'Inter', sans-serif", size: 22, color: '#0F172A' };
+            texts.push(nt);
+            selectedTextId = nt.id; selectedPieceId = null; selectedImageId = null;
+            renderAll();
+        }
+        function updateSelectedText(key, val) {
+            const tx = texts.find(x => x.id === selectedTextId);
+            if (!tx) return;
+            tx[key] = val; renderTexts();
+        }
+        function deleteSelectedText() {
+            texts = texts.filter(x => x.id !== selectedTextId);
+            selectedTextId = null; renderAll();
+        }
+        function renderTexts() {
+            textsLayer.innerHTML = '';
+            texts.forEach(tx => {
+                const isSel = tx.id === selectedTextId;
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${tx.x}, ${tx.y})`);
+                g.setAttribute('class', 'cursor-move');
+
+                const el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                el.setAttribute('text-anchor', 'middle'); el.setAttribute('dominant-baseline', 'middle');
+                el.setAttribute('font-size', tx.size); el.setAttribute('fill', tx.color);
+                el.style.fontFamily = tx.font;
+                el.textContent = tx.content || ' ';
+                g.appendChild(el);
+
+                if (isSel) {
+                    const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    const approxW = Math.max(40, (tx.content.length || 1) * tx.size * 0.6);
+                    const approxH = tx.size * 1.4;
+                    box.setAttribute('x', -approxW / 2 - 6); box.setAttribute('y', -approxH / 2);
+                    box.setAttribute('width', approxW + 12); box.setAttribute('height', approxH);
+                    box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#3B82F6');
+                    box.setAttribute('stroke-width', '1.5'); box.setAttribute('stroke-dasharray', '4,3');
+                    box.setAttribute('rx', 4);
+                    g.insertBefore(box, el);
+                }
+
+                g.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    selectedTextId = tx.id; selectedPieceId = null; selectedImageId = null;
+                    const pt = getBoardCoords(e);
+                    activeAction = { mode: 'drag-text', id: tx.id, offsetX: pt.x - tx.x, offsetY: pt.y - tx.y };
+                    renderAll();
+                });
+
+                textsLayer.appendChild(g);
+            });
+        }
+
+        // Imatges pujades amb redimensionat als cantells i peu damunt/davall
+        function triggerImageUpload() { document.getElementById('image-upload-input').click(); }
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const rect = board.getBoundingClientRect();
+                    const baseW = Math.min(180, img.width);
+                    const baseH = baseW * (img.height / img.width);
+                    const ni = { id: nextId++, x: rect.width / 2, y: rect.height / 2, baseW, baseH, scale: 1, src: ev.target.result, imgObj: img, caption: '', captionPos: 'bottom' };
+                    images.push(ni);
+                    selectedImageId = ni.id; selectedPieceId = null; selectedTextId = null;
+                    renderAll();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+        function updateSelectedImage(key, val) {
+            const im = images.find(x => x.id === selectedImageId);
+            if (!im) return;
+            im[key] = val; renderImages();
+        }
+        function deleteSelectedImage() {
+            images = images.filter(x => x.id !== selectedImageId);
+            selectedImageId = null; renderAll();
+        }
+        function renderImages() {
+            imagesLayer.innerHTML = '';
+            images.forEach(im => {
+                const w = im.baseW * im.scale, h = im.baseH * im.scale;
+                const isSel = im.id === selectedImageId;
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${im.x}, ${im.y})`);
+                g.setAttribute('class', 'cursor-move');
+
+                const el = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+                el.setAttribute('href', im.src);
+                el.setAttribute('x', -w / 2); el.setAttribute('y', -h / 2);
+                el.setAttribute('width', w); el.setAttribute('height', h);
+                g.appendChild(el);
+
+                if (im.caption) {
+                    const cap = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    cap.setAttribute('x', 0);
+                    cap.setAttribute('y', im.captionPos === 'top' ? -h / 2 - 10 : h / 2 + 16);
+                    cap.setAttribute('text-anchor', 'middle');
+                    cap.setAttribute('font-size', '14'); cap.setAttribute('font-weight', '700');
+                    cap.setAttribute('fill', '#1E293B');
+                    cap.setAttribute('class', 'pointer-events-none');
+                    cap.textContent = im.caption;
+                    g.appendChild(cap);
+                }
+
+                g.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    selectedImageId = im.id; selectedPieceId = null; selectedTextId = null;
+                    const pt = getBoardCoords(e);
+                    activeAction = { mode: 'drag-image', id: im.id, offsetX: pt.x - im.x, offsetY: pt.y - im.y };
+                    renderAll();
+                });
+
+                if (isSel) {
+                    const border = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    border.setAttribute('x', -w / 2); border.setAttribute('y', -h / 2);
+                    border.setAttribute('width', w); border.setAttribute('height', h);
+                    border.setAttribute('fill', 'none'); border.setAttribute('stroke', '#3B82F6');
+                    border.setAttribute('stroke-width', '2'); border.setAttribute('stroke-dasharray', '4,3');
+                    border.setAttribute('class', 'pointer-events-none');
+                    g.appendChild(border);
+
+                    [[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2]].forEach(([cx, cy]) => {
+                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', '7');
+                        c.setAttribute('fill', '#3B82F6'); c.setAttribute('stroke', '#FFFFFF'); c.setAttribute('stroke-width', '2');
+                        c.setAttribute('class', 'cursor-nwse-resize');
+                        c.addEventListener('pointerdown', (e) => {
+                            e.stopPropagation();
+                            const pt = getBoardCoords(e);
+                            activeAction = { mode: 'resize-image', id: im.id, startDist: Math.max(10, Math.hypot(pt.x - im.x, pt.y - im.y)), startScale: im.scale };
+                        });
+                        g.appendChild(c);
+                    });
+                }
+
+                imagesLayer.appendChild(g);
+            });
+        }
+
+        // Events globals del punter
+        window.addEventListener('pointermove', (e) => {
+            if (!activeAction) return;
+            const pt = getBoardCoords(e);
+            if (activeAction.mode === 'drag-piece') {
+                const p = pieces.find(x => x.id === activeAction.id);
+                if (!p) return;
+                p.x = pt.x - activeAction.offsetX;
+                p.y = pt.y - activeAction.offsetY;
+                applyMagnet(p);
+                renderPieces();
+            } else if (activeAction.mode === 'drag-text') {
+                const tx = texts.find(x => x.id === activeAction.id);
+                if (!tx) return;
+                tx.x = pt.x - activeAction.offsetX;
+                tx.y = pt.y - activeAction.offsetY;
+                renderTexts();
+            } else if (activeAction.mode === 'drag-image') {
+                const im = images.find(x => x.id === activeAction.id);
+                if (!im) return;
+                im.x = pt.x - activeAction.offsetX;
+                im.y = pt.y - activeAction.offsetY;
+                renderImages();
+            } else if (activeAction.mode === 'resize-image') {
+                const im = images.find(x => x.id === activeAction.id);
+                if (!im) return;
+                const dist = Math.hypot(pt.x - im.x, pt.y - im.y);
+                im.scale = Math.min(3, Math.max(0.2, activeAction.startScale * (dist / activeAction.startDist)));
+                document.getElementById('image-scale-slider').value = im.scale;
+                renderImages();
+            }
+        });
+
+        window.addEventListener('pointerup', () => { activeAction = null; });
+        window.addEventListener('pointercancel', () => { activeAction = null; });
+
+        board.addEventListener('pointerdown', () => {
+            if (selectedPieceId || selectedTextId || selectedImageId) {
+                clearSelection(); renderAll();
+            }
+        });
+
+        window.addEventListener('pointerdown', (e) => {
+            const sw = document.getElementById('lang-switcher');
+            if (langMenuOpen && sw && !sw.contains(e.target)) toggleLangMenu(false);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { toggleLangMenu(false); toggleHelpModal(false); closePreviewModal(); closeConfirmModal(); return; }
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) return;
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedPieceId) deleteSelected();
+                else if (selectedTextId) deleteSelectedText();
+                else if (selectedImageId) deleteSelectedImage();
+            } else if (e.key === 'ArrowRight' && selectedPieceId) {
+                rotateSelected(90);
+            } else if (e.key === 'ArrowLeft' && selectedPieceId) {
+                rotateSelected(-90);
+            }
+        });
+
+        // Guia A4 i Llegenda
+        function getA4GuideMetrics() {
+            const rect = board.getBoundingClientRect();
+            const fullW = UNIT * 29.7, fullH = UNIT * 21.0;
+            const fit = Math.min(1, Math.max(200, rect.width - 28) / fullW, Math.max(140, rect.height - 44) / fullH);
+            const width = fullW * fit, height = fullH * fit;
+            return { x: (rect.width - width) / 2, y: (rect.height - height) / 2, width, height, margin: UNIT * fit };
+        }
+
+        function updateA4GuideGeometry() {
+            const g = getA4GuideMetrics();
+            const outer = document.getElementById('a4-outer-rect');
+            outer.setAttribute('x', g.x); outer.setAttribute('y', g.y); outer.setAttribute('width', g.width); outer.setAttribute('height', g.height);
+            const inner = document.getElementById('a4-margin-rect');
+            inner.setAttribute('x', g.x + g.margin); inner.setAttribute('y', g.y + g.margin); inner.setAttribute('width', g.width - g.margin * 2); inner.setAttribute('height', g.height - g.margin * 2);
+            const lbl = document.getElementById('a4-guide-text');
+            lbl.setAttribute('x', g.x + 10); lbl.setAttribute('y', Math.max(16, g.y - 8));
+
+            const tr = t();
+            const ph = document.getElementById('a4-preview-header');
+            ph.classList.toggle('hidden', !docHeaderEnabled);
+            if (docHeaderEnabled) {
+                ph.innerHTML = `<text x="${g.x + g.margin + 4}" y="${g.y + g.margin + 14}" font-size="11" font-weight="700" fill="#334155">CC Sant Francesc d'Assís - Ferreries</text><line x1="${g.x + g.margin}" y1="${g.y + g.margin + 22}" x2="${g.x + g.width - g.margin}" y2="${g.y + g.margin + 22}" stroke="#CBD5E1" stroke-width="1"/>`;
+            }
+            const pn = document.getElementById('a4-preview-namedate');
+            pn.classList.toggle('hidden', !nameDateEnabled);
+            if (nameDateEnabled) {
+                const y = g.y + g.margin + (docHeaderEnabled ? 40 : 16);
+                pn.innerHTML = `<text x="${g.x + g.margin + 4}" y="${y}" font-size="10" font-weight="600" fill="#475569">${tr.studentNameField} _________________________</text><text x="${g.x + g.width - g.margin - 120}" y="${y}" font-size="10" font-weight="600" fill="#475569">${tr.studentDateField} _____________</text>`;
+            }
+            positionBoardLegend(g);
+        }
+
+        function positionBoardLegend(geom) {
+            const el = document.getElementById('board-legend');
+            if (!el) return;
+            const g = geom || getA4GuideMetrics();
+            const cr = document.getElementById('board-container').getBoundingClientRect();
+            el.style.left = `${Math.max(8, g.x + g.margin)}px`;
+            el.style.bottom = `${Math.max(8, cr.height - (g.y + g.height - g.margin))}px`;
+        }
+
+        function updateLegend(preCounts) {
+            const el = document.getElementById('board-legend');
+            const itemsEl = document.getElementById('board-legend-items');
+            if (!legendEnabled || pieces.length === 0) { el.classList.add('hidden'); return; }
+            const counts = preCounts || {};
+            if (!preCounts) { Object.keys(RODS).forEach(k => counts[k] = 0); pieces.forEach(p => counts[p.type]++); }
+            const tr = t();
+            document.getElementById('board-legend-total').textContent = `${tr.totalLabel}: ${pieces.length}`;
+            if (legendMode === 'total') {
+                itemsEl.innerHTML = `<span class="text-[9px] font-semibold text-slate-600">${tr.totalPiecesExport} <strong>${pieces.length}</strong></span>`;
+            } else {
+                const entries = Object.entries(counts).filter(([, c]) => legendMode === 'all' || c > 0);
+                itemsEl.innerHTML = entries.map(([k, c]) => `
+                    <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-1 py-0.5 ${c === 0 ? 'opacity-50' : ''}">
+                        <span style="width:${Math.max(8, RODS[k].len * 2.5)}px; height:7px; background:${RODS[k].fill}; border:1px solid ${RODS[k].stroke}; border-radius:1px; display:inline-block;"></span>
+                        <span class="text-[9px] font-bold">×${c}</span>
+                    </div>`).join('');
+            }
+            positionBoardLegend();
+            el.classList.remove('hidden');
+        }
+
+        window.addEventListener('resize', () => { if (a4GuideEnabled) updateA4GuideGeometry(); positionBoardLegend(); });
+
+        // Exportació A4 1:1 (1 cm per unitat a 300 DPI)
+        function generateA4ExportCanvas() {
+            const tr = t();
+            if (pieces.length === 0 && texts.length === 0 && images.length === 0) {
+                showToast(tr.toasts.addPieceFirst); return null;
+            }
+            const PX_PER_MM = 300 / 25.4;
+            const W = Math.round(297 * PX_PER_MM), H = Math.round(210 * PX_PER_MM);
+            const SCALE = (10 * PX_PER_MM) / UNIT;
+            const g = getA4GuideMetrics();
+
+            const canvas = document.createElement('canvas');
+            canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+
+            if (gridEnabled) {
+                ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 1.5;
+                const step = 10 * PX_PER_MM;
+                for (let x = 0; x <= W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+                for (let y = 0; y <= H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+            }
+
+            const margin = 12 * PX_PER_MM;
+            let topMm = 10;
+            if (docHeaderEnabled) {
+                ctx.fillStyle = '#1E293B'; ctx.font = `700 ${Math.round(3.6 * PX_PER_MM)}px Inter, sans-serif`;
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.fillText("CC Sant Francesc d'Assís - Ferreries", margin, (topMm + 4) * PX_PER_MM);
+                ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(margin, (topMm + 9) * PX_PER_MM); ctx.lineTo(W - margin, (topMm + 9) * PX_PER_MM); ctx.stroke();
+                topMm += 13;
+            }
+            if (nameDateEnabled) {
+                ctx.fillStyle = '#334155'; ctx.font = `600 ${Math.round(3.6 * PX_PER_MM)}px Inter, sans-serif`;
+                ctx.fillText(`${tr.studentNameField} ___________________________________`, margin, (topMm + 4) * PX_PER_MM);
+                ctx.textAlign = 'right';
+                ctx.fillText(`${tr.studentDateField} _________________`, W - margin, (topMm + 4) * PX_PER_MM);
+                topMm += 11;
+            }
+            const titleText = document.getElementById('doc-title').value.trim();
+            if (titleText) {
+                ctx.fillStyle = '#0F172A'; ctx.font = `800 ${Math.round(7.5 * PX_PER_MM)}px Nunito, Inter, sans-serif`;
+                ctx.textAlign = 'center'; ctx.fillText(titleText, W / 2, (topMm + 6) * PX_PER_MM);
+            }
+
+            const mapX = (bx) => (bx - g.x) * (W / g.width);
+            const mapY = (by) => (by - g.y) * (H / g.height);
+
+            images.forEach(im => {
+                const iw = im.baseW * im.scale * SCALE, ih = im.baseH * im.scale * SCALE;
+                const cx = mapX(im.x), cy = mapY(im.y);
+                ctx.drawImage(im.imgObj, cx - iw / 2, cy - ih / 2, iw, ih);
+                if (im.caption) {
+                    ctx.fillStyle = '#1E293B'; ctx.font = `700 ${Math.round(14 * SCALE)}px Inter, sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(im.caption, cx, im.captionPos === 'top' ? cy - ih / 2 - 12 * SCALE : cy + ih / 2 + 14 * SCALE);
+                }
+            });
+
+            pieces.forEach(p => {
+                const rod = RODS[p.type];
+                const d = getRodDims(p);
+                const pw = d.w * SCALE, ph = d.h * SCALE;
+                const cx = mapX(p.x), cy = mapY(p.y);
+                ctx.fillStyle = grayModeEnabled ? '#94A3B8' : rod.fill;
+                ctx.fillRect(cx - pw / 2, cy - ph / 2, pw, ph);
+                if (!grayModeEnabled) {
+                    ctx.strokeStyle = rod.stroke; ctx.lineWidth = Math.max(2, 0.4 * PX_PER_MM);
+                    ctx.strokeRect(cx - pw / 2, cy - ph / 2, pw, ph);
+                }
+                const txt = p.label ? p.label : (numbersEnabled ? String(rod.len) : '');
+                if (txt) {
+                    ctx.fillStyle = grayModeEnabled ? '#FFFFFF' : rod.text;
+                    ctx.font = `800 ${Math.round(14 * SCALE)}px Inter, sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(txt, cx, cy);
+                }
+            });
+
+            texts.forEach(tx => {
+                ctx.fillStyle = tx.color;
+                ctx.font = `700 ${Math.round(tx.size * SCALE)}px ${tx.font}`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(tx.content, mapX(tx.x), mapY(tx.y));
+            });
+
+            if (legendEnabled && pieces.length > 0) {
+                const counts = {}; Object.keys(RODS).forEach(k => counts[k] = 0); pieces.forEach(p => counts[p.type]++);
+                ctx.fillStyle = '#0F172A'; ctx.font = `700 ${Math.round(3 * PX_PER_MM)}px Inter, sans-serif`;
+                ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+                ctx.fillText(`${tr.legendHeadingUpper} · ${tr.totalLabel}: ${pieces.length}`, margin, H - 10 * PX_PER_MM);
+            }
+
+            return { canvas, titleText };
+        }
+
+        function exportA4PNG() {
+            const res = generateA4ExportCanvas();
+            if (!res) return;
+            const a = document.createElement('a');
+            a.download = 'regletes-cuisenaire-a4.png';
+            a.href = res.canvas.toDataURL('image/png');
+            a.click();
+            showToast(t().toasts.pngDownloaded);
+        }
+
+        function exportA4PDF() {
+            const res = generateA4ExportCanvas();
+            if (!res) return;
+            if (!window.jspdf || !window.jspdf.jsPDF) { showToast(t().toasts.pdfError); return; }
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            pdf.addImage(res.canvas.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
+            pdf.save('regletes-cuisenaire-a4.pdf');
+            showToast(t().toasts.pdfDownloaded);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setLanguage('ca');
+            renderAll();
+        });
+    </script>
+</body>
+</html>
